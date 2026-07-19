@@ -43,11 +43,15 @@ class GitHubRepoSpec:
     repo_name: str
     branch_candidates: list[str]
     paths: list[str]
-    parser_mode: str
+    parser_mode: str = "auto"
     follow_md_links: bool = False
-    max_linked_files: int = 0
+    max_linked_files: int = 10
+    section_contains: list[str] | None = None
+```
 
+This exactly matches an existing internal `RepoSpec` dataclass already defined in `src/collectors/github_repo_collector.py` (confirmed unused anywhere else via `grep -rln "RepoSpec"`) - this spec's field list was corrected during implementation planning to match it field-for-field (adding `section_contains`, fixing `max_linked_files`'s default from `0` to `10`) rather than defining a second, slightly different shape. `github_repo_collector.py`'s local `RepoSpec` class and its `_parse_repo_spec()` dict-parsing method are removed entirely - `Source.repos` is now already typed at definition time, so no runtime parsing step is needed.
 
+```python
 @dataclass(frozen=True)
 class Source:
     source_id: str
