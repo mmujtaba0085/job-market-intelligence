@@ -23,13 +23,13 @@ import hashlib
 import json
 import logging
 import re
-from dataclasses import dataclass
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
 import requests
 
+from config.models import GitHubRepoSpec, Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -130,21 +130,6 @@ class _Cache:
         self.meta[cache_key] = value
 
 
-# ------------------------------ Config ----------------------------------
-
-
-@dataclass(frozen=True)
-class RepoSpec:
-    repo_owner: str
-    repo_name: str
-    branch_candidates: list[str]
-    paths: list[str]
-    parser_mode: str = "auto"
-    follow_md_links: bool = False
-    max_linked_files: int = 10
-    section_contains: Optional[list[str]] = None  # filter to a section whose heading contains any of these
-
-
 # ------------------------------ Collector --------------------------------
 
 
@@ -153,7 +138,7 @@ class GitHubRepoCollector(BaseCollector):
     Reads source config from config/sources.py.
 
     Required:
-      - repos: list[dict] where each dict matches RepoSpec keys
+      - repos: list[GitHubRepoSpec] (config.models.GitHubRepoSpec)
 
     Notes:
       - source_id must exist in ALLOWED_SOURCES (BaseCollector enforces allowlist).
@@ -166,37 +151,23 @@ class GitHubRepoCollector(BaseCollector):
         self._cache = _Cache()
 
     @BaseCollector._retry_decorator()
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
-        cfg = self._source_cfg
-        repos_cfg = cfg.get("repos", [])
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
+        repos_cfg = self._source.repos or []
         if not repos_cfg:
             logger.warning("[%s] No repos configured (missing 'repos' list).", self.source_id)
             return []
 
-        max_jobs = int(market.get("max_jobs_per_source", 5000))
+        max_jobs = int(market.max_jobs_per_source)
         jobs: list[JobRaw] = []
 
-        for rc in repos_cfg:
-            spec = self._parse_repo_spec(rc)
+        for spec in repos_cfg:
             jobs.extend(self._collect_repo(spec, max_jobs=max_jobs - len(jobs)))
             if len(jobs) >= max_jobs:
                 break
 
         return jobs[:max_jobs]
 
-    def _parse_repo_spec(self, rc: dict) -> RepoSpec:
-        return RepoSpec(
-            repo_owner=rc["repo_owner"],
-            repo_name=rc["repo_name"],
-            branch_candidates=rc.get("branch_candidates") or [rc.get("branch", "main"), "main", "master", "dev"],
-            paths=rc.get("paths") or ["README.md"],
-            parser_mode=rc.get("parser_mode", "auto"),
-            follow_md_links=bool(rc.get("follow_md_links", False)),
-            max_linked_files=int(rc.get("max_linked_files", 10)),
-            section_contains=rc.get("section_contains"),
-        )
-
-    def _collect_repo(self, spec: RepoSpec, max_jobs: int) -> list[JobRaw]:
+    def _collect_repo(self, spec: GitHubRepoSpec, max_jobs: int) -> list[JobRaw]:
         repo_tag = f"{spec.repo_owner}/{spec.repo_name}"
         collected: list[JobRaw] = []
 
@@ -287,7 +258,7 @@ class GitHubRepoCollector(BaseCollector):
 
     # ------------------------- Fetch with caching -------------------------
 
-    def _fetch_markdown(self, repo_tag: str, spec: RepoSpec, path: str) -> tuple[str, Optional[str]]:
+    def _fetch_markdown(self, repo_tag: str, spec: GitHubRepoSpec, path: str) -> tuple[str, Optional[str]]:
         """
         Try branches in order until we can fetch or load from cache.
         Returns (branch_used, content_or_none).
