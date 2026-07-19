@@ -1828,7 +1828,7 @@ Expected: same pass count as the baseline before this plan started, plus every t
 - [ ] **Step 9: Final sanity check - the whole pipeline's construction path**
 
 Run: `python -c "import src.orchestrator; print(len(src.orchestrator.COLLECTORS), 'collectors constructed'); from config.markets import TARGET_MARKETS; print(len(TARGET_MARKETS), 'markets loaded')"`
-Expected: prints two lines, e.g. `25 collectors constructed` (or however many `ENABLED_SOURCES` currently has - matches `ENABLED_SOURCES`'s count from `config/sources.py`, not `ALLOWED_SOURCES`'s 34, since disabled sources are skipped) and `4 markets loaded`. No traceback - confirms every `Source`/`Market` in both config files constructs successfully (including passing `Source.__post_init__`'s `tos_note` validation) and every enabled collector class instantiates against the new typed config without error.
+Expected: prints two lines, e.g. `25 collectors constructed` (or however many `ENABLED_SOURCES` currently has - matches `ENABLED_SOURCES`'s count from `config/sources.py`, not `ALLOWED_SOURCES`'s full count of 35 [corrected during Task 2 from this plan's original miscount of 34 - see tests/test_sources_config_data_preserved.py's module docstring], since disabled sources are skipped) and `4 markets loaded`. No traceback - confirms every `Source`/`Market` in both config files constructs successfully (including passing `Source.__post_init__`'s `tos_note` validation) and every enabled collector class instantiates against the new typed config without error.
 
 - [ ] **Step 10: Commit**
 
