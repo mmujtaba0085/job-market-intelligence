@@ -36,6 +36,7 @@ import time
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 from src.utils.country_inference import infer_country
@@ -84,7 +85,7 @@ class FindworkCollector(BaseCollector):
     # Main fetch
     # ------------------------------------------------------------------
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from Findwork API."""
         api_key = os.getenv("FINDWORK_API_KEY")
         if not api_key:
@@ -93,8 +94,8 @@ class FindworkCollector(BaseCollector):
 
         results: list[JobRaw] = []
         seen_urls: set[str] = set()
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
 
         consecutive_429s = 0
         max_429s = 2
@@ -116,7 +117,7 @@ class FindworkCollector(BaseCollector):
                 "search": keyword,
                 "sort_by": "relevance",
             }
-            if market.get("remote_filter"):
+            if market.remote_filter:
                 params["remote"] = "true"
 
             next_url: str | None = _BASE_URL
@@ -262,7 +263,7 @@ class FindworkCollector(BaseCollector):
 
         logger.info(
             "[findwork] Collected %d raw jobs for market '%s'",
-            len(results), market.get("market_id"),
+            len(results), market.market_id,
         )
         return results[:max_jobs]
 

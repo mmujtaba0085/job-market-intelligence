@@ -20,6 +20,7 @@ import logging
 import requests
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -33,11 +34,11 @@ class GraphQLJobsCollector(BaseCollector):
     source_id = "graphqljobs"
 
     @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=30), reraise=True)
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from GraphQL Jobs API."""
         results: list[JobRaw] = []
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
 
         self._wait()
 

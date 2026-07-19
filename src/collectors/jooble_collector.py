@@ -31,6 +31,7 @@ import time
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 from src.enrichment.location_resolver import resolve_location
@@ -47,20 +48,20 @@ _MAX_PAGES = 2  # MVP conservative limit
 class JoobleCollector(BaseCollector):
     source_id = "jooble"
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from Jooble API via POST requests."""
         # Check for required API key
         api_key = os.getenv("JOOBLE_API_KEY")
-        
+
         if not api_key:
             logger.warning("[jooble] Missing JOOBLE_API_KEY in environment, skipping")
             return []
-        
+
         results: list[JobRaw] = []
         seen_urls: set[str] = set()
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
-        countries = market.get("countries", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
+        countries = market.countries
         
         error_count = 0
         max_errors = 3
@@ -241,7 +242,7 @@ class JoobleCollector(BaseCollector):
                         results.append(job_raw)
         
         logger.info("[jooble] Collected %d raw jobs for market '%s'",
-                   len(results), market.get("market_id", "unknown"))
+                   len(results), market.market_id)
         return results
     
     def _get_location_strings(self, countries: list[str]) -> list[str]:

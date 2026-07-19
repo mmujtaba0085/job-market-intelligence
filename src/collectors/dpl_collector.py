@@ -47,6 +47,7 @@ import re
 import requests
 from bs4 import BeautifulSoup
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 from src.utils.country_inference import infer_country
@@ -160,13 +161,13 @@ class DPLCollector(BaseCollector):
 
     # ── BaseCollector contract ──────────────────────────────────────────────
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         self._wait()
         listing_html = self._fetch(_LISTING_URL)
         job_ids = self._parse_listing(listing_html)
 
-        keywords = [k.lower() for k in market.get("keywords", [])]
-        max_jobs = market.get("max_jobs_per_source")
+        keywords = [k.lower() for k in market.keywords]
+        max_jobs = market.max_jobs_per_source
 
         results: list[JobRaw] = []
         for job_id in job_ids:

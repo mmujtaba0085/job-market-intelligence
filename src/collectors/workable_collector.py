@@ -45,6 +45,7 @@ import time
 import requests
 from bs4 import BeautifulSoup
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 from src.utils.country_inference import infer_country
@@ -253,15 +254,15 @@ class WorkableCollector(BaseCollector):
 
     # ── BaseCollector contract ──────────────────────────────────────────────
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         self._wait()
         list_data = self._get_json(_LIST_URL_TMPL.format(slug=self.account_slug))
         if not list_data:
             return []
 
         jobs = list_data.get("jobs") or []
-        keywords = [k.lower() for k in market.get("keywords", [])]
-        max_jobs = market.get("max_jobs_per_source")
+        keywords = [k.lower() for k in market.keywords]
+        max_jobs = market.max_jobs_per_source
 
         results: list[JobRaw] = []
         for job in jobs:

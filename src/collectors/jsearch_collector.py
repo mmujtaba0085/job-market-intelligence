@@ -28,6 +28,7 @@ import time
 import requests
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+from config.models import Market
 from config.settings import JSEARCH_API_KEY
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
@@ -66,12 +67,12 @@ class JSearchCollector(BaseCollector):
             )
 
     @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=30), reraise=True)
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         if not JSEARCH_API_KEY:
             return []
 
         results: list[JobRaw] = []
-        max_jobs = market.get("max_jobs_per_source", 200)
+        max_jobs = market.max_jobs_per_source
         rate_limited_ref = [False]  # Circuit breaker flag (use list for mutability in nested function)
         headers = {
             "X-RapidAPI-Key": JSEARCH_API_KEY,
@@ -79,8 +80,8 @@ class JSearchCollector(BaseCollector):
         }
 
         # Calculate fair per-query limit to avoid sampling bias
-        keywords = market["keywords"]
-        countries = market.get("countries", ["United States"])
+        keywords = market.keywords
+        countries = market.countries or ["United States"]
         num_queries = len(keywords) * len(countries)
         per_query_limit = max(5, min(max_jobs, math.ceil(max_jobs / num_queries)))
         logger.debug("[jsearch] per_query_limit=%d (max_jobs=%d, queries=%d)", per_query_limit, max_jobs, num_queries)

@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 import requests
 
+from config.models import Market
 from src.collectors.himalayas_collector import HimalayasCollector
 
 
@@ -22,6 +23,17 @@ def collector(monkeypatch):
     monkeypatch.setattr(c, "_wait", lambda: None)
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     return c
+
+
+def _make_market(**overrides):
+    defaults = dict(
+        market_id="test_market", display_name="Test Market",
+        keywords=[], crawl_keywords=[], countries=["Global"],
+        remote_filter=False, experience_levels=["mid"],
+        salary_required=False, max_jobs_per_source=200,
+    )
+    defaults.update(overrides)
+    return Market(**defaults)
 
 
 class _MockResponse:
@@ -48,7 +60,7 @@ def test_429_retries_instead_of_stopping_immediately(collector):
         _MockResponse(200, json_data=_page([job_item], total_count=1)),
     ]
     with patch("requests.get", side_effect=responses):
-        results = collector._fetch_raw({"max_jobs_per_source": 200, "keywords": []})
+        results = collector._fetch_raw(_make_market(max_jobs_per_source=200, keywords=[]))
 
     assert len(results) == 1
     assert results[0].parsed_fields["title"] == "ML Engineer"
@@ -66,7 +78,7 @@ def test_5xx_retry_actually_sleeps_between_attempts(collector):
     sleep_calls = []
     with patch("requests.get", side_effect=responses), \
          patch("time.sleep", side_effect=lambda s: sleep_calls.append(s)):
-        results = collector._fetch_raw({"max_jobs_per_source": 200, "keywords": []})
+        results = collector._fetch_raw(_make_market(max_jobs_per_source=200, keywords=[]))
 
     assert len(results) == 1
     assert len(sleep_calls) >= 1  # a real backoff delay was actually applied
@@ -76,7 +88,7 @@ def test_5xx_retry_actually_sleeps_between_attempts(collector):
 def test_persistent_429_eventually_stops(collector):
     responses = [_MockResponse(429, headers={"Retry-After": "1"})] * 10
     with patch("requests.get", side_effect=responses):
-        results = collector._fetch_raw({"max_jobs_per_source": 200, "keywords": []})
+        results = collector._fetch_raw(_make_market(max_jobs_per_source=200, keywords=[]))
 
     assert results == []
 
@@ -97,7 +109,7 @@ def test_timeout_retry_actually_sleeps_between_attempts(collector):
     sleep_calls = []
     with patch("requests.get", side_effect=fake_get), \
          patch("time.sleep", side_effect=lambda s: sleep_calls.append(s)):
-        results = collector._fetch_raw({"max_jobs_per_source": 200, "keywords": []})
+        results = collector._fetch_raw(_make_market(max_jobs_per_source=200, keywords=[]))
 
     assert len(results) == 1
     assert len(sleep_calls) >= 1

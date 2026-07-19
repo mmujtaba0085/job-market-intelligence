@@ -30,6 +30,7 @@ import time
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -66,11 +67,11 @@ def _recover_company_name(item: dict) -> str:
 class HimalayasCollector(BaseCollector):
     source_id = "himalayas"
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from Himalayas JSON API."""
         results: list[JobRaw] = []
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
         
         offset = 0
         total_count = None

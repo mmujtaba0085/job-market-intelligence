@@ -16,8 +16,21 @@ from unittest.mock import patch
 
 import pytest
 
+from config.models import Market
 from src.collectors.pakistanjobsbank_collector import PakistanJobsBankCollector
 from src.storage.models import JobRaw
+
+
+def _make_market(**overrides):
+    defaults = dict(
+        market_id="pakistan_jobs_all", display_name="Pakistan Jobs (All Categories)",
+        keywords=[], crawl_keywords=[], countries=["Pakistan"],
+        remote_filter=False, experience_levels=["entry", "mid", "senior"],
+        salary_required=False, max_jobs_per_source=1_000_000,
+        source_allowlist=["pakistanjobsbank"],
+    )
+    defaults.update(overrides)
+    return Market(**defaults)
 
 
 def _fake_job(day: date, n: int = 1) -> JobRaw:
@@ -65,7 +78,7 @@ def test_recheck_window_finds_jobs_on_a_date_already_marked_crawled(collector, m
         return 200, []
 
     with patch.object(collector, "_fetch_date_page", side_effect=fake_fetch_date_page):
-        results = collector._fetch_raw({"market_id": "pakistan_jobs_all"})
+        results = collector._fetch_raw(_make_market())
 
     assert len(results) == 1
     assert results[0].parsed_fields["posted_date"] == stale_date.isoformat()
@@ -91,7 +104,7 @@ def test_recheck_does_not_extend_beyond_the_configured_window(collector, monkeyp
         return 200, []
 
     with patch.object(collector, "_fetch_date_page", side_effect=fake_fetch_date_page):
-        collector._fetch_raw({"market_id": "pakistan_jobs_all"})
+        collector._fetch_raw(_make_market())
 
     assert too_old_date not in calls
 
@@ -116,7 +129,7 @@ def test_forward_frontier_still_advances_past_recheck_window(collector, monkeypa
         return 200, []
 
     with patch.object(collector, "_fetch_date_page", side_effect=fake_fetch_date_page):
-        results = collector._fetch_raw({"market_id": "pakistan_jobs_all"})
+        results = collector._fetch_raw(_make_market())
 
     assert any(j.parsed_fields["posted_date"] == today.isoformat() for j in results)
 

@@ -32,6 +32,7 @@ from typing import Any
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.normalizer import normalize_batch
 from src.deduplicator import deduplicate_and_store
@@ -366,7 +367,7 @@ class FindworkCrawler(BaseCollector):
     # Main Crawler Loop
     # ────────────────────────────────────────────────────────────────
 
-    def crawl_forever(self, market: dict, max_runtime_seconds: int | None = None) -> None:
+    def crawl_forever(self, market: Market, max_runtime_seconds: int | None = None) -> None:
         """
         Continuous crawler that starts from page 1 each run.
         Stops when it encounters jobs already collected in previous run,
@@ -377,8 +378,8 @@ class FindworkCrawler(BaseCollector):
             logger.error("[findwork_crawler] Missing FINDWORK_API_KEY in environment")
             return
 
-        crawl_keywords = market.get("crawl_keywords", [])
-        market_id = market.get("market_id", "unknown")
+        crawl_keywords = market.crawl_keywords
+        market_id = market.market_id
 
         if not crawl_keywords:
             logger.warning("[findwork_crawler] No crawl_keywords defined in market config")
@@ -501,7 +502,7 @@ class FindworkCrawler(BaseCollector):
     # BaseCollector Interface (not used in crawl mode)
     # ────────────────────────────────────────────────────────────────
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Not used in crawl mode - use crawl_forever() instead."""
         logger.warning("[findwork_crawler] _fetch_raw() called but crawler uses crawl_forever()")
         return []

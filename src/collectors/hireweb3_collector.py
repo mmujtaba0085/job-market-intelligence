@@ -29,6 +29,7 @@ from datetime import datetime
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -41,11 +42,11 @@ _TIMEOUT = 15
 class HireWeb3Collector(BaseCollector):
     source_id = "hireweb3"
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from HireWeb3 RSS feed."""
         results: list[JobRaw] = []
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
         
         self._wait()
         
@@ -137,7 +138,7 @@ class HireWeb3Collector(BaseCollector):
                     )
                 )
             
-            logger.info("[hireweb3] Collected %d raw jobs for market %s", len(results), market.get("market_id"))
+            logger.info("[hireweb3] Collected %d raw jobs for market %s", len(results), market.market_id)
             
         except requests.Timeout:
             logger.warning("[hireweb3] Timeout fetching RSS feed")

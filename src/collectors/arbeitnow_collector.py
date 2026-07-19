@@ -28,6 +28,7 @@ import time
 import requests
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -41,16 +42,16 @@ class ArbeitnowCollector(BaseCollector):
     source_id = "arbeitnow"
 
     @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=30), reraise=True)
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from Arbeitnow API."""
         results: list[JobRaw] = []
-        max_jobs = market.get("max_jobs_per_source", 200)
+        max_jobs = market.max_jobs_per_source
         page = 1
         max_pages = 20  # Raised from 5 to reach max_jobs_per_source=500
         page_retry_count = 0
         max_page_retries = 3  # bounds the 429 retry below - a stuck rate limit must not loop forever
 
-        keywords = market.get("keywords", [])
+        keywords = market.keywords
 
         while len(results) < max_jobs and page <= max_pages:
             self._wait()

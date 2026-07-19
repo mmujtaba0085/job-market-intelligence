@@ -15,6 +15,7 @@ import logging
 import requests
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+from config.models import Market
 from config.settings import JSEARCH_API_KEY
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
@@ -29,11 +30,11 @@ class RemotiveCollector(BaseCollector):
     source_id = "remotive"
 
     @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=30), reraise=True)
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         results: list[JobRaw] = []
-        max_jobs = market.get("max_jobs_per_source", 500)
+        max_jobs = market.max_jobs_per_source
 
-        for keyword in market["keywords"]:
+        for keyword in market.keywords:
             self._wait()
             try:
                 resp = requests.get(

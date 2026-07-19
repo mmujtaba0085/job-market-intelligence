@@ -33,6 +33,7 @@ import time
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -54,12 +55,12 @@ _HEADERS = {
 class JobicyCollector(BaseCollector):
     source_id = "jobicy"
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from Jobicy JSON API."""
         results: list[JobRaw] = []
         seen_urls: set[str] = set()
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
         
         # Calculate how many requests needed (max 50 per request)
         requests_needed = 1 if max_jobs <= 50 else 2
@@ -191,7 +192,7 @@ class JobicyCollector(BaseCollector):
             filtered_count += 1
         
         logger.info("[jobicy] Collected %d raw jobs for market '%s' (fetched %d, filtered to %d)",
-                   len(results), market.get("market_id"), len(all_jobs), filtered_count)
+                   len(results), market.market_id, len(all_jobs), filtered_count)
         return results
 
     def _extract_country(self, location: str) -> str:

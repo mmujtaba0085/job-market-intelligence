@@ -56,6 +56,7 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -312,9 +313,9 @@ class PakistanJobsBankCollector(BaseCollector):
 
     # ── BaseCollector contract ──────────────────────────────────────────────
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         state = self._load_state()
-        max_jobs = market.get("max_jobs_per_source")
+        max_jobs = market.max_jobs_per_source
         results: list[JobRaw] = []
         dates_crawled = 0
         budget = _MAX_DATES_PER_RUN
@@ -422,6 +423,6 @@ class PakistanJobsBankCollector(BaseCollector):
 
         logger.info(
             "[pakistanjobsbank] %s: crawled %d date page(s), collected %d jobs (backfill_complete=%s)",
-            market.get("market_id"), dates_crawled, len(results), state["backfill_complete"],
+            market.market_id, dates_crawled, len(results), state["backfill_complete"],
         )
         return results

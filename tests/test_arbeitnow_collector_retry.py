@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
+from config.models import Market
 from src.collectors.arbeitnow_collector import ArbeitnowCollector
 
 
@@ -21,6 +22,17 @@ def collector(monkeypatch):
     monkeypatch.setattr(c, "_wait", lambda: None)
     monkeypatch.setattr("time.sleep", lambda seconds: None)
     return c
+
+
+def _make_market(**overrides):
+    defaults = dict(
+        market_id="test_market", display_name="Test Market",
+        keywords=[], crawl_keywords=[], countries=["Global"],
+        remote_filter=False, experience_levels=["mid"],
+        salary_required=False, max_jobs_per_source=200,
+    )
+    defaults.update(overrides)
+    return Market(**defaults)
 
 
 class _MockResponse:
@@ -47,7 +59,7 @@ def test_429_retries_same_page_instead_of_stopping(collector):
     ]
 
     with patch("requests.get", side_effect=responses):
-        results = collector._fetch_raw({"max_jobs_per_source": 200, "keywords": []})
+        results = collector._fetch_raw(_make_market(max_jobs_per_source=200, keywords=[]))
 
     assert len(results) == 1
     assert results[0].parsed_fields["title"] == "Backend Engineer"
@@ -59,6 +71,6 @@ def test_persistent_429_eventually_stops_without_hanging(collector):
     responses = [_MockResponse(429, headers={"Retry-After": "1"})] * 10
 
     with patch("requests.get", side_effect=responses):
-        results = collector._fetch_raw({"max_jobs_per_source": 200, "keywords": []})
+        results = collector._fetch_raw(_make_market(max_jobs_per_source=200, keywords=[]))
 
     assert results == []

@@ -32,6 +32,7 @@ import time
 
 import requests
 
+from config.models import Market
 from src.collectors.base_collector import BaseCollector
 from src.storage.models import JobRaw
 
@@ -58,20 +59,20 @@ _COUNTRY_TO_ISO = {
 class AdzunaCollector(BaseCollector):
     source_id = "adzuna"
 
-    def _fetch_raw(self, market: dict) -> list[JobRaw]:
+    def _fetch_raw(self, market: Market) -> list[JobRaw]:
         """Fetch jobs from Adzuna API."""
         # Check for required credentials
         app_id = os.getenv("ADZUNA_APP_ID")
         app_key = os.getenv("ADZUNA_APP_KEY")
-        
+
         if not app_id or not app_key:
             logger.warning("[adzuna] Missing ADZUNA_APP_ID or ADZUNA_APP_KEY in environment, skipping")
             return []
-        
+
         results: list[JobRaw] = []
         seen_urls: set[str] = set()
-        max_jobs = market.get("max_jobs_per_source", 200)
-        keywords = market.get("keywords", [])
+        max_jobs = market.max_jobs_per_source
+        keywords = market.keywords
         
         # Determine countries to search
         countries = self._get_search_countries(market)
@@ -234,13 +235,13 @@ class AdzunaCollector(BaseCollector):
                 if error_count >= max_errors:
                     break  # stop remaining countries for this keyword
         
-        logger.info("[adzuna] Collected %d raw jobs for market %s", len(results), market.get("market_id"))
+        logger.info("[adzuna] Collected %d raw jobs for market %s", len(results), market.market_id)
         return results[:max_jobs]
 
-    def _get_search_countries(self, market: dict) -> list[str]:
+    def _get_search_countries(self, market: Market) -> list[str]:
         """Get list of ISO country codes to search."""
         # Check if market specifies countries
-        market_countries = market.get("countries", [])
+        market_countries = market.countries
         
         if not market_countries:
             # Default to major markets
