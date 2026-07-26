@@ -81,7 +81,7 @@ class JSearchCollector(BaseCollector):
 
         # Calculate fair per-query limit to avoid sampling bias
         keywords = market.keywords
-        countries = market.countries or ["United States"]
+        countries = market.countries
         num_queries = len(keywords) * len(countries)
         per_query_limit = max(5, min(max_jobs, math.ceil(max_jobs / num_queries)))
         logger.debug("[jsearch] per_query_limit=%d (max_jobs=%d, queries=%d)", per_query_limit, max_jobs, num_queries)

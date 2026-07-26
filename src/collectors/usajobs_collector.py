@@ -65,7 +65,7 @@ class USAJobsCollector(BaseCollector):
 
         results: list[JobRaw] = []
         max_jobs = market.max_jobs_per_source
-        keywords = market.keywords or ["technology"]
+        keywords = market.keywords
 
         page_size = 50
         headers = {
