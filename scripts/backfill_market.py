@@ -38,7 +38,7 @@ def main() -> None:
     parser.add_argument("market_id", help="market_id from config/markets.py to seed immediately")
     args = parser.parse_args()
 
-    market = next((m for m in TARGET_MARKETS if m["market_id"] == args.market_id), None)
+    market = next((m for m in TARGET_MARKETS if m.market_id == args.market_id), None)
     if market is None:
         print(f"Market '{args.market_id}' not found in config/markets.py — nothing to run.")
         sys.exit(1)

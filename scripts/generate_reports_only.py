@@ -125,7 +125,7 @@ def main():
     print("=" * 70)
     
     for market in TARGET_MARKETS:
-        market_id = market["market_id"]
+        market_id = market.market_id
         
         print(f"\n📊 Processing market: {market_id}")
         

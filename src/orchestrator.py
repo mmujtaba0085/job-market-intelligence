@@ -104,6 +104,7 @@ from src.run_manager import RunContext
 from src.skill_extractor import extract_skills_batch
 from src.storage.db import get_remote_ratio, run_migrations
 from config.sources import SOURCES_BY_ID
+from config.models import Market
 
 logger = logging.getLogger(__name__)
 
@@ -151,7 +152,7 @@ _COLLECTOR_CLASSES = [
 for collector_class in _COLLECTOR_CLASSES:
     source_id = collector_class.source_id
     
-    if source_id in SOURCES_BY_ID and SOURCES_BY_ID[source_id].get("enabled", False):
+    if source_id in SOURCES_BY_ID and SOURCES_BY_ID[source_id].enabled:
         try:
             COLLECTORS.append(collector_class())
         except Exception as e:
@@ -162,20 +163,19 @@ for collector_class in _COLLECTOR_CLASSES:
 # Public pipeline functions
 # ─────────────────────────────────────────────────────────────────────────────
 
-def run_ingestion(market: dict, run: RunContext) -> None:
+def run_ingestion(market: Market, run: RunContext) -> None:
     """Collect → Normalize → Dedupe → Extract Skills → Store."""
-    market_id = market["market_id"]
+    market_id = market.market_id
     logger.info("[orchestrator] ── INGESTION START: %s ──", market_id)
 
     all_jobs_raw = []
 
     # 1. Collect - track per source
-    source_allowlist = market.get("source_allowlist")
     for collector in COLLECTORS:
         # A market may restrict itself to a subset of sources (e.g. a
         # single-source, all-categories market like pakistan_jobs_all).
         # Absent = run every registered collector, as before.
-        if source_allowlist is not None and collector.source_id not in source_allowlist:
+        if not market.allows_source(collector.source_id):
             continue
 
         # Track attempt
@@ -294,13 +294,13 @@ def populate_sheets_staging(market_id: str, week_start: date, week_end: date) ->
 
 
 def run_analytics_and_report(
-    market: dict,
+    market: Market,
     week_start: date,
     run: RunContext,
     generate_html: bool = False,
 ) -> None:
     """Compute analytics → generate all report files → publish (manual mode)."""
-    market_id = market["market_id"]
+    market_id = market.market_id
     week_str = f"{week_start.year}-{week_start.isocalendar()[1]:02d}"
     week_end = week_start + timedelta(days=7)
     output_dir = OUTPUTS_DIR / market_id / week_str
@@ -449,15 +449,15 @@ def run_analytics_and_report(
         convert_to_html(output_dir / "report.md")
 
     # 14. Monetization splits
-    generate_free_report(metrics, remote_ratio, output_dir, market.get("display_name", market_id), week_str)
-    generate_premium_report(metrics, co_occ, remote_ratio, output_dir, market.get("display_name", market_id), week_str)
+    generate_free_report(metrics, remote_ratio, output_dir, market.display_name, week_str)
+    generate_premium_report(metrics, co_occ, remote_ratio, output_dir, market.display_name, week_str)
 
     # 15. Publish (Mode A — manual instructions)
     publish(output_dir, market_id, week_str)
 
 
 def run_pipeline_for_market(
-    market: dict,
+    market: Market,
     mode: str,
     week_start: date,
     generate_html: bool = False,
@@ -467,7 +467,7 @@ def run_pipeline_for_market(
     All errors are caught and recorded in RunContext — never bubbled up.
     Returns the RunContext with accumulated stats.
     """
-    market_id = market["market_id"]
+    market_id = market.market_id
     week_str = f"{week_start.year}-{week_start.isocalendar()[1]:02d}"
     run = RunContext(market_id=market_id, week=week_str)
 
@@ -513,7 +513,7 @@ def run_backfill(start: date, end: date, generate_html: bool = False) -> None:
 
     while current <= end and current < today_week:
         for market in TARGET_MARKETS:
-            market_id = market["market_id"]
+            market_id = market.market_id
             week_str = f"{current.year}-{current.isocalendar()[1]:02d}"
             run = RunContext(market_id=market_id, week=week_str)
             try:

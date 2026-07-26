@@ -1889,7 +1889,7 @@ def jobs_list():
     # until/unless the taxonomy classification is promoted, so filtering by
     # a taxonomy id here always silently matched zero rows.
     from config.markets import TARGET_MARKETS
-    market_display_names = {m["market_id"]: m["display_name"] for m in TARGET_MARKETS}
+    market_display_names = {m.market_id: m.display_name for m in TARGET_MARKETS}
     cursor.execute("SELECT DISTINCT market_id FROM active_jobs WHERE market_id IS NOT NULL ORDER BY market_id")
     markets = [
         {"market_id": r["market_id"], "name": market_display_names.get(r["market_id"], r["market_id"]), "depth": 0}

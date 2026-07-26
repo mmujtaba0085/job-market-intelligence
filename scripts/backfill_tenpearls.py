@@ -36,7 +36,7 @@ MARKET_ID = "tenpearls_jobs"
 
 
 def main() -> None:
-    market = next((m for m in TARGET_MARKETS if m["market_id"] == MARKET_ID), None)
+    market = next((m for m in TARGET_MARKETS if m.market_id == MARKET_ID), None)
     if market is None:
         print(f"Market '{MARKET_ID}' not found in config/markets.py — nothing to run.")
         sys.exit(1)

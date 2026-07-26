@@ -17,7 +17,22 @@ import pytest
 
 import src.storage.db as db
 import src.db_rotation as db_rotation
+from config.models import Market
 from src.storage.models import JobNormalized
+
+
+def _market(market_id: str = "m", display_name: str = "M") -> Market:
+    return Market(
+        market_id=market_id,
+        display_name=display_name,
+        keywords=[],
+        crawl_keywords=[],
+        countries=[],
+        remote_filter=False,
+        experience_levels=[],
+        salary_required=False,
+        max_jobs_per_source=500,
+    )
 
 
 @pytest.fixture()
@@ -271,7 +286,7 @@ def test_ingest_only_pipeline_writes_land_in_buffer_not_serving(isolated_paths, 
         lambda market, run: db.upsert_job(_job("ingest-only-1", "Buffer Bound")),
     )
 
-    market = {"market_id": "m", "display_name": "M"}
+    market = _market()
     run_pipeline_for_market(market=market, mode="ingest-only", week_start=date(2026, 7, 13))
 
     buffer_conn = db.get_buffer_connection()
@@ -295,7 +310,7 @@ def test_weekly_mode_pipeline_writes_land_in_serving_unchanged(isolated_paths, m
     monkeypatch.setattr("src.orchestrator.run_analytics_and_report", lambda *a, **kw: None)
 
     from src.orchestrator import run_pipeline_for_market
-    market = {"market_id": "m", "display_name": "M"}
+    market = _market()
     run_pipeline_for_market(market=market, mode="weekly", week_start=date(2026, 7, 13))
 
     serving_conn = db.get_connection()

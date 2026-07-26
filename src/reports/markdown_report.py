@@ -23,6 +23,7 @@ from pathlib import Path
 
 from jinja2 import Environment, BaseLoader
 
+from config.models import Market
 from config.settings import GROWTH_THRESHOLD, MIN_FREQ, TOP_SKILLS_LIMIT, GROWTH_SKILLS_LIMIT
 from src.storage.models import WeeklyMetric
 
@@ -300,7 +301,7 @@ Data collected from: {{ sources | join(', ') }}. Analysis covers jobs ingested d
 
 
 def generate_markdown_report(
-    market: dict,
+    market: Market,
     week_start: date,
     metrics: list[WeeklyMetric],
     output_dir: Path,
@@ -345,7 +346,7 @@ def generate_markdown_report(
     template = env.from_string(_REPORT_TEMPLATE)
 
     rendered = template.render(
-        market_name=market.get("display_name", market["market_id"]),
+        market_name=market.display_name,
         week_number=week_start.isocalendar()[1],
         week_start=week_start.isoformat(),
         top_skills=top_skills,
