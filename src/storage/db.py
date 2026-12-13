@@ -614,6 +614,11 @@ def _run_rotating_migrations_impl(conn: sqlite3.Connection) -> None:
             "CREATE INDEX IF NOT EXISTS idx_skills_job_normalized ON skills(job_id, normalized_skill)"
         )
 
+        # Migration 015: cross-board duplicate linking (additive columns +
+        # unique_jobs view) - see src/cross_source_dedup.py.
+        from src.cross_source_dedup import ensure_schema as _ensure_cross_source_dedup_schema
+        _ensure_cross_source_dedup_schema(conn)
+
 
 def _extract_sheet_id(value: str | None) -> str:
     """Extract spreadsheet ID from either a raw ID or a Google Sheets URL."""
@@ -1017,6 +1022,11 @@ def upsert_job(job: JobNormalized) -> tuple[Optional[int], str]:
                 ),
             )
             job_id = cursor.lastrowid
+
+            # Link to the same job already stored from another board, if any
+            # (sets canonical_job_id; the row itself is always kept).
+            from src.cross_source_dedup import link_job
+            link_job(conn, job_id)
             
             # Insert all locations into job_locations
             for loc in locations_to_insert:
